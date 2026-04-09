@@ -1007,46 +1007,34 @@ body {
 </style>
 </head>
 <body>
-
 <script>
 (function() {
   var HASH = "94c116ee118a72998db6cd10b586a9ef112a1891ff8ced8c7b2944ff62453b5f";
   if (sessionStorage.getItem("mcgrath_auth") === HASH) return;
+  // Build gate DOM without innerHTML on untrusted content
   var overlay = document.createElement("div");
   overlay.id = "auth-gate";
-  overlay.innerHTML = `
-    <div style="position:fixed;inset:0;z-index:999999;background:#0f172a;display:flex;align-items:center;justify-content:center;font-family:'Inter',system-ui,sans-serif">
-      <div style="background:#1e293b;border:1px solid #334155;border-radius:16px;padding:48px 40px;width:100%;max-width:400px;text-align:center;box-shadow:0 25px 60px rgba(0,0,0,0.5)">
-        <div style="font-size:14px;font-weight:600;letter-spacing:2px;color:#64748b;text-transform:uppercase;margin-bottom:8px">CLAVIO</div>
-        <div style="font-size:22px;font-weight:700;color:#f1f5f9;margin-bottom:4px">McGrath Intelligence</div>
-        <div style="font-size:13px;color:#64748b;margin-bottom:32px">Marketing Intelligence Platform</div>
-        <input id="gate-pw" type="password" placeholder="Enter password"
-          style="width:100%;box-sizing:border-box;background:#0f172a;border:1px solid #334155;border-radius:8px;padding:12px 16px;font-size:15px;color:#f1f5f9;outline:none;margin-bottom:12px"
-          autofocus autocomplete="current-password">
-        <div id="gate-err" style="font-size:12px;color:#ef4444;min-height:18px;margin-bottom:8px"></div>
-        <button id="gate-btn"
-          style="width:100%;background:#3b82f6;border:none;border-radius:8px;padding:12px;font-size:15px;font-weight:600;color:#fff;cursor:pointer">
-          Access Report
-        </button>
-      </div>
-    </div>`;
-  document.body.appendChild(overlay);
+  overlay.style.cssText = "position:fixed;inset:0;z-index:999999;background:#0f172a;display:flex;align-items:center;justify-content:center;font-family:'Inter',system-ui,sans-serif";
+  var card = document.createElement("div");
+  card.style.cssText = "background:#1e293b;border:1px solid #334155;border-radius:16px;padding:48px 40px;width:100%;max-width:400px;text-align:center;box-shadow:0 25px 60px rgba(0,0,0,0.5)";
+  card.insertAdjacentHTML("beforeend", '<svg viewBox="0 0 650 320" width="96" height="47" xmlns="http://www.w3.org/2000/svg" aria-label="Clavio" style="display:block;margin:0 auto 16px"><text x="0" y="230" font-family="\'Inter\',\'Montserrat\',system-ui,sans-serif" font-size="220" font-weight="700" letter-spacing="-6" fill="#F1F5F9">clavio</text><circle cx="570" cy="225" r="24" fill="#E49F4B"/></svg>');
+  var title = document.createElement("div"); title.style.cssText = "font-size:22px;font-weight:700;color:#f1f5f9;margin-bottom:4px"; title.textContent = "McGrath Intelligence"; card.appendChild(title);
+  var sub = document.createElement("div"); sub.style.cssText = "font-size:13px;color:#64748b;margin-bottom:32px"; sub.textContent = "Marketing Intelligence Platform"; card.appendChild(sub);
+  var inp = document.createElement("input"); inp.type = "password"; inp.id = "gate-pw"; inp.placeholder = "Enter password"; inp.autocomplete = "current-password";
+  inp.style.cssText = "width:100%;box-sizing:border-box;background:#0f172a;border:1px solid #334155;border-radius:8px;padding:12px 16px;font-size:15px;color:#f1f5f9;outline:none;margin-bottom:12px"; card.appendChild(inp);
+  var err = document.createElement("div"); err.id = "gate-err"; err.style.cssText = "font-size:12px;color:#ef4444;min-height:18px;margin-bottom:8px"; card.appendChild(err);
+  var btn = document.createElement("button"); btn.id = "gate-btn"; btn.style.cssText = "width:100%;background:#3b82f6;border:none;border-radius:8px;padding:12px;font-size:15px;font-weight:600;color:#fff;cursor:pointer"; btn.textContent = "Access Report"; card.appendChild(btn);
+  overlay.appendChild(card); document.body.appendChild(overlay);
+  setTimeout(function(){ inp.focus(); }, 50);
   async function check() {
-    var pw = document.getElementById("gate-pw").value;
-    if (!pw) return;
+    var pw = inp.value; if (!pw) return;
     var buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(pw));
-    var hex = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,"0")).join("");
-    if (hex === HASH) {
-      sessionStorage.setItem("mcgrath_auth", HASH);
-      document.getElementById("auth-gate").remove();
-    } else {
-      document.getElementById("gate-err").textContent = "Incorrect password. Try again.";
-      document.getElementById("gate-pw").value = "";
-      document.getElementById("gate-pw").focus();
-    }
+    var hex = Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,"0")).join("");
+    if (hex === HASH) { sessionStorage.setItem("mcgrath_auth", HASH); overlay.remove(); }
+    else { err.textContent = "Incorrect password. Try again."; inp.value = ""; inp.focus(); }
   }
-  document.getElementById("gate-btn").addEventListener("click", check);
-  document.getElementById("gate-pw").addEventListener("keydown", function(e) { if (e.key === "Enter") check(); });
+  btn.addEventListener("click", check);
+  inp.addEventListener("keydown", function(e){ if (e.key==="Enter") check(); });
 })();
 </script>
 
@@ -1055,14 +1043,10 @@ body {
 <header class="site-header">
   <div class="header-inner">
     <div class="logo">
-      <div class="logo-mark">
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-          <rect x="2" y="4" width="12" height="2" rx="1" fill="white"/>
-          <rect x="2" y="8" width="8" height="2" rx="1" fill="white"/>
-          <rect x="2" y="12" width="10" height="2" rx="1" fill="white"/>
-        </svg>
-      </div>
-      Clavio
+      <svg viewBox="0 0 650 320" width="90" height="44" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Clavio" style="display:block">
+        <text x="0" y="230" font-family="'Inter','Montserrat',system-ui,sans-serif" font-size="220" font-weight="700" letter-spacing="-6" fill="#252A36">clavio</text>
+        <circle cx="570" cy="225" r="24" fill="#E49F4B"/>
+      </svg>
     </div>
     <div class="header-meta">
       <div class="header-client">McGrath RentCorp — Mobile Modular</div>
@@ -1120,7 +1104,7 @@ body {
         <th style="text-align:right">Conversions (30d)</th>
         <th style="text-align:right">All Conversions</th>
       </tr></thead>
-      <tbody><tr><td>Phone Call<span class="tag critical" style="margin-left:6px">VANITY</span></td><td>DEFAULT</td><td style="text-align:right">611</td><td style="text-align:right">616</td></tr><tr><td>Salesforce - MM Connection - When Status becomes Converted<span class="tag" style="background:#D1FAE5;color:#065F46;margin-left:6px">PRIMARY ✓</span></td><td>CONVERTED_LEAD</td><td style="text-align:right">444</td><td style="text-align:right">447</td></tr><tr><td>GTM - request_quote_newGA4<span class="tag" style="background:#D1FAE5;color:#065F46;margin-left:6px">PRIMARY ✓</span></td><td>REQUEST_QUOTE</td><td style="text-align:right">407</td><td style="text-align:right">409</td></tr><tr><td>sales_qualified_lead<span class="tag" style="background:#D1FAE5;color:#065F46;margin-left:6px">PRIMARY ✓</span></td><td>QUALIFIED_LEAD</td><td style="text-align:right">228</td><td style="text-align:right">230</td></tr><tr><td>GTM - cart_rfq_newGA4<span class="tag" style="background:#D1FAE5;color:#065F46;margin-left:6px">PRIMARY ✓</span></td><td>REQUEST_QUOTE</td><td style="text-align:right">106</td><td style="text-align:right">106</td></tr><tr><td>GTM - contact_us_form<span class="tag" style="background:#D1FAE5;color:#065F46;margin-left:6px">PRIMARY ✓</span></td><td>CONTACT</td><td style="text-align:right">69</td><td style="text-align:right">84</td></tr><tr><td>Clicks to call<span class="tag" style="background:#D1FAE5;color:#065F46;margin-left:6px">PRIMARY ✓</span></td><td>CONTACT</td><td style="text-align:right">12</td><td style="text-align:right">48</td></tr><tr><td>Mobile Modular Management - GA4 (web) visualizer_3d_rfq<span class="tag critical" style="margin-left:6px">VANITY</span></td><td>DEFAULT</td><td style="text-align:right">9</td><td style="text-align:right">9</td></tr><tr><td>Mobile Modular Management - GA4 (web) cart_rfq_newGA4<span class="tag" style="background:#D1FAE5;color:#065F46;margin-left:6px">PRIMARY ✓</span></td><td>REQUEST_QUOTE</td><td style="text-align:right">0</td><td style="text-align:right">94</td></tr><tr><td>Cheq Invalid Users<span class="tag critical" style="margin-left:6px">VANITY</span></td><td>DEFAULT</td><td style="text-align:right">0</td><td style="text-align:right">5,194</td></tr><tr><td>Local actions - Directions<span class="tag" style="background:#FEF3C7;color:#92400E;margin-left:6px">REVIEW</span></td><td>GET_DIRECTIONS</td><td style="text-align:right">0</td><td style="text-align:right">402</td></tr><tr><td>Local actions - Other engagements<span class="tag" style="background:#FEF3C7;color:#92400E;margin-left:6px">REVIEW</span></td><td>ENGAGEMENT</td><td style="text-align:right">0</td><td style="text-align:right">703</td></tr><tr><td>Mobile Modular Management - GA4 (web) click_tel<span class="tag" style="background:#D1FAE5;color:#065F46;margin-left:6px">PRIMARY ✓</span></td><td>PHONE_CALL_LEAD</td><td style="text-align:right">0</td><td style="text-align:right">194</td></tr><tr><td>Store visits<span class="tag" style="background:#FEF3C7;color:#92400E;margin-left:6px">REVIEW</span></td><td>STORE_VISIT</td><td style="text-align:right">0</td><td style="text-align:right">383</td></tr><tr><td>Local actions - Website visits<span class="tag critical" style="margin-left:6px">VANITY</span></td><td>PAGE_VIEW</td><td style="text-align:right">0</td><td style="text-align:right">220</td></tr><tr><td>RCFX Automation - Contact Quality: Good<span class="tag" style="background:#D1FAE5;color:#065F46;margin-left:6px">PRIMARY ✓</span></td><td>QUALIFIED_LEAD</td><td style="text-align:right">0</td><td style="text-align:right">50</td></tr><tr><td>General Inquiries<span class="tag" style="background:#D1FAE5;color:#065F46;margin-left:6px">PRIMARY ✓</span></td><td>SUBMIT_LEAD_FORM</td><td style="text-align:right">0</td><td style="text-align:right">23</td></tr><tr><td>Calls from ads<span class="tag" style="background:#D1FAE5;color:#065F46;margin-left:6px">PRIMARY ✓</span></td><td>PHONE_CALL_LEAD</td><td style="text-align:right">0</td><td style="text-align:right">12</td></tr><tr><td>Mobile Modular Management - GA4 (web) request_service<span class="tag" style="background:#D1FAE5;color:#065F46;margin-left:6px">PRIMARY ✓</span></td><td>REQUEST_QUOTE</td><td style="text-align:right">0</td><td style="text-align:right">23</td></tr><tr><td>Mobile Modular Management - GA4 (web) contact_us<span class="tag" style="background:#D1FAE5;color:#065F46;margin-left:6px">PRIMARY ✓</span></td><td>CONTACT</td><td style="text-align:right">0</td><td style="text-align:right">71</td></tr><tr><td>GTM - visualizer_3d_rfq<span class="tag critical" style="margin-left:6px">VANITY</span></td><td>DEFAULT</td><td style="text-align:right">0</td><td style="text-align:right">14</td></tr><tr><td>Mobile Modular Management - GA4 (web) request_quote_newGA4<span class="tag" style="background:#D1FAE5;color:#065F46;margin-left:6px">PRIMARY ✓</span></td><td>REQUEST_QUOTE</td><td style="text-align:right">0</td><td style="text-align:right">362</td></tr><tr><td>Form Capture<span class="tag critical" style="margin-left:6px">VANITY</span></td><td>DEFAULT</td><td style="text-align:right">0</td><td style="text-align:right">605</td></tr></tbody>
+      <tbody><tr><td>Phone Call<span class="tag critical" style="margin-left:6px">VANITY</span></td><td>DEFAULT</td><td style="text-align:right">611</td><td style="text-align:right">616</td></tr><tr><td>Salesforce - MM Connection - When Status becomes Converted<span class="tag" style="background:#D1FAE5;color:#065F46;margin-left:6px">PRIMARY ✓</span></td><td>CONVERTED_LEAD</td><td style="text-align:right">444</td><td style="text-align:right">447</td></tr><tr><td>GTM - request_quote_newGA4<span class="tag" style="background:#D1FAE5;color:#065F46;margin-left:6px">PRIMARY ✓</span></td><td>REQUEST_QUOTE</td><td style="text-align:right">407</td><td style="text-align:right">409</td></tr><tr><td>sales_qualified_lead<span class="tag" style="background:#D1FAE5;color:#065F46;margin-left:6px">PRIMARY ✓</span></td><td>QUALIFIED_LEAD</td><td style="text-align:right">228</td><td style="text-align:right">230</td></tr><tr><td>GTM - cart_rfq_newGA4<span class="tag" style="background:#D1FAE5;color:#065F46;margin-left:6px">PRIMARY ✓</span></td><td>REQUEST_QUOTE</td><td style="text-align:right">106</td><td style="text-align:right">106</td></tr><tr><td>GTM - contact_us_form<span class="tag" style="background:#D1FAE5;color:#065F46;margin-left:6px">PRIMARY ✓</span></td><td>CONTACT</td><td style="text-align:right">69</td><td style="text-align:right">84</td></tr><tr><td>Clicks to call<span class="tag" style="background:#D1FAE5;color:#065F46;margin-left:6px">PRIMARY ✓</span></td><td>CONTACT</td><td style="text-align:right">12</td><td style="text-align:right">48</td></tr><tr><td>Mobile Modular Management - GA4 (web) visualizer_3d_rfq<span class="tag critical" style="margin-left:6px">VANITY</span></td><td>DEFAULT</td><td style="text-align:right">9</td><td style="text-align:right">9</td></tr><tr><td>Local actions - Other engagements<span class="tag" style="background:#FEF3C7;color:#92400E;margin-left:6px">REVIEW</span></td><td>ENGAGEMENT</td><td style="text-align:right">0</td><td style="text-align:right">703</td></tr><tr><td>General Inquiries<span class="tag" style="background:#D1FAE5;color:#065F46;margin-left:6px">PRIMARY ✓</span></td><td>SUBMIT_LEAD_FORM</td><td style="text-align:right">0</td><td style="text-align:right">23</td></tr><tr><td>Local actions - Directions<span class="tag" style="background:#FEF3C7;color:#92400E;margin-left:6px">REVIEW</span></td><td>GET_DIRECTIONS</td><td style="text-align:right">0</td><td style="text-align:right">402</td></tr><tr><td>GTM - visualizer_3d_rfq<span class="tag critical" style="margin-left:6px">VANITY</span></td><td>DEFAULT</td><td style="text-align:right">0</td><td style="text-align:right">14</td></tr><tr><td>Form Capture<span class="tag critical" style="margin-left:6px">VANITY</span></td><td>DEFAULT</td><td style="text-align:right">0</td><td style="text-align:right">605</td></tr><tr><td>Calls from ads<span class="tag" style="background:#D1FAE5;color:#065F46;margin-left:6px">PRIMARY ✓</span></td><td>PHONE_CALL_LEAD</td><td style="text-align:right">0</td><td style="text-align:right">12</td></tr><tr><td>RCFX Automation - Contact Quality: Good<span class="tag" style="background:#D1FAE5;color:#065F46;margin-left:6px">PRIMARY ✓</span></td><td>QUALIFIED_LEAD</td><td style="text-align:right">0</td><td style="text-align:right">50</td></tr><tr><td>Mobile Modular Management - GA4 (web) request_quote_newGA4<span class="tag" style="background:#D1FAE5;color:#065F46;margin-left:6px">PRIMARY ✓</span></td><td>REQUEST_QUOTE</td><td style="text-align:right">0</td><td style="text-align:right">362</td></tr><tr><td>Cheq Invalid Users<span class="tag critical" style="margin-left:6px">VANITY</span></td><td>DEFAULT</td><td style="text-align:right">0</td><td style="text-align:right">5,194</td></tr><tr><td>Mobile Modular Management - GA4 (web) request_service<span class="tag" style="background:#D1FAE5;color:#065F46;margin-left:6px">PRIMARY ✓</span></td><td>REQUEST_QUOTE</td><td style="text-align:right">0</td><td style="text-align:right">23</td></tr><tr><td>Mobile Modular Management - GA4 (web) cart_rfq_newGA4<span class="tag" style="background:#D1FAE5;color:#065F46;margin-left:6px">PRIMARY ✓</span></td><td>REQUEST_QUOTE</td><td style="text-align:right">0</td><td style="text-align:right">94</td></tr><tr><td>Mobile Modular Management - GA4 (web) click_tel<span class="tag" style="background:#D1FAE5;color:#065F46;margin-left:6px">PRIMARY ✓</span></td><td>PHONE_CALL_LEAD</td><td style="text-align:right">0</td><td style="text-align:right">194</td></tr><tr><td>Store visits<span class="tag" style="background:#FEF3C7;color:#92400E;margin-left:6px">REVIEW</span></td><td>STORE_VISIT</td><td style="text-align:right">0</td><td style="text-align:right">383</td></tr><tr><td>Local actions - Website visits<span class="tag critical" style="margin-left:6px">VANITY</span></td><td>PAGE_VIEW</td><td style="text-align:right">0</td><td style="text-align:right">220</td></tr><tr><td>Mobile Modular Management - GA4 (web) contact_us<span class="tag" style="background:#D1FAE5;color:#065F46;margin-left:6px">PRIMARY ✓</span></td><td>CONTACT</td><td style="text-align:right">0</td><td style="text-align:right">71</td></tr></tbody>
     </table>
   </div>
   <div class="callout danger" style="margin:12px 20px 0">
@@ -5538,7 +5522,7 @@ These terms should be negated account-wide. The "MMMC | Competitor" campaign sho
           <td>double wide mobile office trailers</td>
           <td>$832</td>
           <td>171</td>
-          <td>2.6</td>
+          <td>2.5</td>
           <td>1,598</td>
           <td><span class="rec-badge reduce">Reduce paid</span></td>
         </tr>
@@ -9349,14 +9333,14 @@ These terms should be negated account-wide. The "MMMC | Competitor" campaign sho
           <td><span class="rec-badge create">Create SEO content</span></td>
         </tr>
         <tr>
-          <td>mobile bathrooms</td>
+          <td>jobsite trailer rental cost</td>
           <td>4</td>
           <td>$19</td>
           <td>No ranking</td>
           <td><span class="rec-badge create">Create SEO content</span></td>
         </tr>
         <tr>
-          <td>jobsite trailer rental cost</td>
+          <td>mobile bathrooms</td>
           <td>4</td>
           <td>$19</td>
           <td>No ranking</td>
@@ -10861,14 +10845,14 @@ These terms should be negated account-wide. The "MMMC | Competitor" campaign sho
           <td><span class="rec-badge create">Create SEO content</span></td>
         </tr>
         <tr>
-          <td>48 office trailer</td>
+          <td>alpine portable buildings</td>
           <td>2</td>
           <td>$3</td>
           <td>No ranking</td>
           <td><span class="rec-badge create">Create SEO content</span></td>
         </tr>
         <tr>
-          <td>alpine portable buildings</td>
+          <td>48 office trailer</td>
           <td>2</td>
           <td>$3</td>
           <td>No ranking</td>
@@ -11533,14 +11517,14 @@ These terms should be negated account-wide. The "MMMC | Competitor" campaign sho
           <td><span class="rec-badge create">Create SEO content</span></td>
         </tr>
         <tr>
-          <td>mobile office trailer repair</td>
+          <td>portable restroom rentals</td>
           <td>1</td>
           <td>$18</td>
           <td>No ranking</td>
           <td><span class="rec-badge create">Create SEO content</span></td>
         </tr>
         <tr>
-          <td>portable restroom rentals</td>
+          <td>mobile office trailer repair</td>
           <td>1</td>
           <td>$18</td>
           <td>No ranking</td>
@@ -11568,14 +11552,14 @@ These terms should be negated account-wide. The "MMMC | Competitor" campaign sho
           <td><span class="rec-badge create">Create SEO content</span></td>
         </tr>
         <tr>
-          <td>modular education solutions</td>
+          <td>office container for rent</td>
           <td>1</td>
           <td>$17</td>
           <td>No ranking</td>
           <td><span class="rec-badge create">Create SEO content</span></td>
         </tr>
         <tr>
-          <td>office container for rent</td>
+          <td>modular education solutions</td>
           <td>1</td>
           <td>$17</td>
           <td>No ranking</td>
@@ -11897,14 +11881,14 @@ These terms should be negated account-wide. The "MMMC | Competitor" campaign sho
           <td><span class="rec-badge create">Create SEO content</span></td>
         </tr>
         <tr>
-          <td>temporary construction building</td>
+          <td>mobile toilet for sale</td>
           <td>1</td>
           <td>$9</td>
           <td>No ranking</td>
           <td><span class="rec-badge create">Create SEO content</span></td>
         </tr>
         <tr>
-          <td>mobile toilet for sale</td>
+          <td>temporary construction building</td>
           <td>1</td>
           <td>$9</td>
           <td>No ranking</td>
@@ -12058,14 +12042,14 @@ These terms should be negated account-wide. The "MMMC | Competitor" campaign sho
           <td><span class="rec-badge create">Create SEO content</span></td>
         </tr>
         <tr>
-          <td>temporary bathroom trailer</td>
+          <td>z modular com</td>
           <td>1</td>
           <td>$7</td>
           <td>No ranking</td>
           <td><span class="rec-badge create">Create SEO content</span></td>
         </tr>
         <tr>
-          <td>z modular com</td>
+          <td>temporary bathroom trailer</td>
           <td>1</td>
           <td>$7</td>
           <td>No ranking</td>
@@ -12688,14 +12672,14 @@ These terms should be negated account-wide. The "MMMC | Competitor" campaign sho
           <td><span class="rec-badge create">Create SEO content</span></td>
         </tr>
         <tr>
-          <td>united rentals modular buildings</td>
+          <td>hallwood modular buildings</td>
           <td>1</td>
           <td>$2</td>
           <td>No ranking</td>
           <td><span class="rec-badge create">Create SEO content</span></td>
         </tr>
         <tr>
-          <td>hallwood modular buildings</td>
+          <td>united rentals modular buildings</td>
           <td>1</td>
           <td>$2</td>
           <td>No ranking</td>
@@ -14581,7 +14565,7 @@ These terms should be negated account-wide. The "MMMC | Competitor" campaign sho
         <th style="text-align:right">Pipeline Value</th>
         <th style="text-align:right">Value / Conv</th>
       </tr></thead>
-      <tbody><tr style="background:#F0FDF4"><td>Salesforce - MM Connection - When Status becomes Converted<span class="tag" style="background:#D1FAE5;color:#065F46;margin-left:5px">REVENUE ✓</span></td><td>CONVERTED_LEAD</td><td style="text-align:right;font-weight:600">5,830</td><td style="text-align:right;color:var(--success);font-weight:700">$127,269,636</td><td style="text-align:right">$21,828</td></tr><tr style="background:#F0FDF4"><td>sales_qualified_lead<span class="tag" style="background:#D1FAE5;color:#065F46;margin-left:5px">REVENUE ✓</span></td><td>QUALIFIED_LEAD</td><td style="text-align:right;font-weight:600">3,603</td><td style="text-align:right;color:var(--success);font-weight:700">$32,343,398</td><td style="text-align:right">$8,977</td></tr><tr style="background:#F0FDF4"><td>Mobile Modular Management - GA4 (web) request_quote_newGA4<span class="tag" style="background:#D1FAE5;color:#065F46;margin-left:5px">REVENUE ✓</span></td><td>REQUEST_QUOTE</td><td style="text-align:right;font-weight:600">4,582</td><td style="text-align:right;color:var(--success);font-weight:700">$94,232</td><td style="text-align:right">$21</td></tr><tr style="background:#F0FDF4"><td>Mobile Modular Management - GA4 (web) cart_rfq_newGA4<span class="tag" style="background:#D1FAE5;color:#065F46;margin-left:5px">REVENUE ✓</span></td><td>REQUEST_QUOTE</td><td style="text-align:right;font-weight:600">1,679</td><td style="text-align:right;color:var(--success);font-weight:700">$34,488</td><td style="text-align:right">$21</td></tr><tr style="background:#F0FDF4"><td>Mobile Modular Management - GA4 (web) contact_us<span class="tag" style="background:#D1FAE5;color:#065F46;margin-left:5px">REVENUE ✓</span></td><td>CONTACT</td><td style="text-align:right;font-weight:600">1,071</td><td style="text-align:right;color:var(--success);font-weight:700">$22,173</td><td style="text-align:right">$21</td></tr><tr style="background:#FFF1F1"><td>Mobile Modular Management - GA4 (web) visualizer_3d_rfq<span class="tag critical" style="margin-left:5px">VANITY</span></td><td>DEFAULT</td><td style="text-align:right;font-weight:600">117</td><td style="text-align:right;color:var(--success);font-weight:700">$1,220</td><td style="text-align:right">$10</td></tr><tr style="background:#F0FDF4"><td>GTM - request_quote_newGA4<span class="tag" style="background:#D1FAE5;color:#065F46;margin-left:5px">REVENUE ✓</span></td><td>REQUEST_QUOTE</td><td style="text-align:right;font-weight:600">434</td><td style="text-align:right;color:var(--success);font-weight:700">$442</td><td style="text-align:right">$1</td></tr><tr style="background:#F0FDF4"><td>Clicks to call<span class="tag" style="background:#D1FAE5;color:#065F46;margin-left:5px">REVENUE ✓</span></td><td>CONTACT</td><td style="text-align:right;font-weight:600">350</td><td style="text-align:right;color:var(--success);font-weight:700">$354</td><td style="text-align:right">$1</td></tr><tr style="background:#F0FDF4"><td>GTM - cart_rfq_newGA4<span class="tag" style="background:#D1FAE5;color:#065F46;margin-left:5px">REVENUE ✓</span></td><td>REQUEST_QUOTE</td><td style="text-align:right;font-weight:600">115</td><td style="text-align:right;color:var(--success);font-weight:700">$117</td><td style="text-align:right">$1</td></tr><tr style="background:#F0FDF4"><td>GTM - contact_us_form<span class="tag" style="background:#D1FAE5;color:#065F46;margin-left:5px">REVENUE ✓</span></td><td>CONTACT</td><td style="text-align:right;font-weight:600">71</td><td style="text-align:right;color:var(--success);font-weight:700">$71</td><td style="text-align:right">$1</td></tr><tr style="background:#FFF1F1"><td>Phone Call<span class="tag critical" style="margin-left:5px">VANITY</span></td><td>DEFAULT</td><td style="text-align:right;font-weight:600">9,762</td><td style="text-align:right;color:var(--ink-faint);font-weight:400">—</td><td style="text-align:right">—</td></tr><tr style="background:#FFF1F1"><td>Local actions - Menu views<span class="tag critical" style="margin-left:5px">VANITY</span></td><td>PAGE_VIEW</td><td style="text-align:right;font-weight:600">0</td><td style="text-align:right;color:var(--ink-faint);font-weight:400">—</td><td style="text-align:right">—</td></tr><tr style="background:#FFF1F1"><td>Cheq Invalid Users<span class="tag critical" style="margin-left:5px">VANITY</span></td><td>DEFAULT</td><td style="text-align:right;font-weight:600">0</td><td style="text-align:right;color:var(--ink-faint);font-weight:400">—</td><td style="text-align:right">—</td></tr><tr style="background:#FFF1F1"><td>Local actions - Website visits<span class="tag critical" style="margin-left:5px">VANITY</span></td><td>PAGE_VIEW</td><td style="text-align:right;font-weight:600">0</td><td style="text-align:right;color:var(--ink-faint);font-weight:400">—</td><td style="text-align:right">—</td></tr><tr ><td>Store visits</td><td>STORE_VISIT</td><td style="text-align:right;font-weight:600">0</td><td style="text-align:right;color:var(--ink-faint);font-weight:400">—</td><td style="text-align:right">—</td></tr><tr style="background:#FFF1F1"><td>GTM - visualizer_3d_rfq<span class="tag critical" style="margin-left:5px">VANITY</span></td><td>DEFAULT</td><td style="text-align:right;font-weight:600">0</td><td style="text-align:right;color:var(--ink-faint);font-weight:400">—</td><td style="text-align:right">—</td></tr><tr ><td>Calls from ads</td><td>PHONE_CALL_LEAD</td><td style="text-align:right;font-weight:600">0</td><td style="text-align:right;color:var(--ink-faint);font-weight:400">—</td><td style="text-align:right">—</td></tr><tr style="background:#FFF1F1"><td>Mobile Modular Management - GA4 (web) email_subscription<span class="tag critical" style="margin-left:5px">VANITY</span></td><td>DEFAULT</td><td style="text-align:right;font-weight:600">0</td><td style="text-align:right;color:var(--ink-faint);font-weight:400">—</td><td style="text-align:right">—</td></tr><tr style="background:#FFF1F1"><td>Form Capture<span class="tag critical" style="margin-left:5px">VANITY</span></td><td>DEFAULT</td><td style="text-align:right;font-weight:600">0</td><td style="text-align:right;color:var(--ink-faint);font-weight:400">—</td><td style="text-align:right">—</td></tr><tr ><td>Local actions - Other engagements</td><td>ENGAGEMENT</td><td style="text-align:right;font-weight:600">0</td><td style="text-align:right;color:var(--ink-faint);font-weight:400">—</td><td style="text-align:right">—</td></tr><tr ><td>Mobile Modular Management - GA4 (web) click_tel</td><td>PHONE_CALL_LEAD</td><td style="text-align:right;font-weight:600">0</td><td style="text-align:right;color:var(--ink-faint);font-weight:400">—</td><td style="text-align:right">—</td></tr><tr ><td>Local actions - Directions</td><td>GET_DIRECTIONS</td><td style="text-align:right;font-weight:600">0</td><td style="text-align:right;color:var(--ink-faint);font-weight:400">—</td><td style="text-align:right">—</td></tr><tr style="background:#F0FDF4"><td>RCFX Automation - Contact Quality: Good<span class="tag" style="background:#D1FAE5;color:#065F46;margin-left:5px">REVENUE ✓</span></td><td>QUALIFIED_LEAD</td><td style="text-align:right;font-weight:600">0</td><td style="text-align:right;color:var(--ink-faint);font-weight:400">—</td><td style="text-align:right">—</td></tr><tr style="background:#F0FDF4"><td>General Inquiries<span class="tag" style="background:#D1FAE5;color:#065F46;margin-left:5px">REVENUE ✓</span></td><td>SUBMIT_LEAD_FORM</td><td style="text-align:right;font-weight:600">0</td><td style="text-align:right;color:var(--ink-faint);font-weight:400">—</td><td style="text-align:right">—</td></tr><tr style="background:#F0FDF4"><td>Mobile Modular Management - GA4 (web) request_service<span class="tag" style="background:#D1FAE5;color:#065F46;margin-left:5px">REVENUE ✓</span></td><td>REQUEST_QUOTE</td><td style="text-align:right;font-weight:600">0</td><td style="text-align:right;color:var(--ink-faint);font-weight:400">—</td><td style="text-align:right">—</td></tr></tbody>
+      <tbody><tr style="background:#F0FDF4"><td>Salesforce - MM Connection - When Status becomes Converted<span class="tag" style="background:#D1FAE5;color:#065F46;margin-left:5px">REVENUE ✓</span></td><td>CONVERTED_LEAD</td><td style="text-align:right;font-weight:600">5,830</td><td style="text-align:right;color:var(--success);font-weight:700">$127,269,636</td><td style="text-align:right">$21,828</td></tr><tr style="background:#F0FDF4"><td>sales_qualified_lead<span class="tag" style="background:#D1FAE5;color:#065F46;margin-left:5px">REVENUE ✓</span></td><td>QUALIFIED_LEAD</td><td style="text-align:right;font-weight:600">3,603</td><td style="text-align:right;color:var(--success);font-weight:700">$32,343,398</td><td style="text-align:right">$8,977</td></tr><tr style="background:#F0FDF4"><td>Mobile Modular Management - GA4 (web) request_quote_newGA4<span class="tag" style="background:#D1FAE5;color:#065F46;margin-left:5px">REVENUE ✓</span></td><td>REQUEST_QUOTE</td><td style="text-align:right;font-weight:600">4,582</td><td style="text-align:right;color:var(--success);font-weight:700">$94,232</td><td style="text-align:right">$21</td></tr><tr style="background:#F0FDF4"><td>Mobile Modular Management - GA4 (web) cart_rfq_newGA4<span class="tag" style="background:#D1FAE5;color:#065F46;margin-left:5px">REVENUE ✓</span></td><td>REQUEST_QUOTE</td><td style="text-align:right;font-weight:600">1,679</td><td style="text-align:right;color:var(--success);font-weight:700">$34,488</td><td style="text-align:right">$21</td></tr><tr style="background:#F0FDF4"><td>Mobile Modular Management - GA4 (web) contact_us<span class="tag" style="background:#D1FAE5;color:#065F46;margin-left:5px">REVENUE ✓</span></td><td>CONTACT</td><td style="text-align:right;font-weight:600">1,071</td><td style="text-align:right;color:var(--success);font-weight:700">$22,173</td><td style="text-align:right">$21</td></tr><tr style="background:#FFF1F1"><td>Mobile Modular Management - GA4 (web) visualizer_3d_rfq<span class="tag critical" style="margin-left:5px">VANITY</span></td><td>DEFAULT</td><td style="text-align:right;font-weight:600">117</td><td style="text-align:right;color:var(--success);font-weight:700">$1,220</td><td style="text-align:right">$10</td></tr><tr style="background:#F0FDF4"><td>GTM - request_quote_newGA4<span class="tag" style="background:#D1FAE5;color:#065F46;margin-left:5px">REVENUE ✓</span></td><td>REQUEST_QUOTE</td><td style="text-align:right;font-weight:600">434</td><td style="text-align:right;color:var(--success);font-weight:700">$442</td><td style="text-align:right">$1</td></tr><tr style="background:#F0FDF4"><td>Clicks to call<span class="tag" style="background:#D1FAE5;color:#065F46;margin-left:5px">REVENUE ✓</span></td><td>CONTACT</td><td style="text-align:right;font-weight:600">350</td><td style="text-align:right;color:var(--success);font-weight:700">$354</td><td style="text-align:right">$1</td></tr><tr style="background:#F0FDF4"><td>GTM - cart_rfq_newGA4<span class="tag" style="background:#D1FAE5;color:#065F46;margin-left:5px">REVENUE ✓</span></td><td>REQUEST_QUOTE</td><td style="text-align:right;font-weight:600">115</td><td style="text-align:right;color:var(--success);font-weight:700">$117</td><td style="text-align:right">$1</td></tr><tr style="background:#F0FDF4"><td>GTM - contact_us_form<span class="tag" style="background:#D1FAE5;color:#065F46;margin-left:5px">REVENUE ✓</span></td><td>CONTACT</td><td style="text-align:right;font-weight:600">71</td><td style="text-align:right;color:var(--success);font-weight:700">$71</td><td style="text-align:right">$1</td></tr><tr style="background:#FFF1F1"><td>Phone Call<span class="tag critical" style="margin-left:5px">VANITY</span></td><td>DEFAULT</td><td style="text-align:right;font-weight:600">9,762</td><td style="text-align:right;color:var(--ink-faint);font-weight:400">—</td><td style="text-align:right">—</td></tr><tr ><td>Calls from ads</td><td>PHONE_CALL_LEAD</td><td style="text-align:right;font-weight:600">0</td><td style="text-align:right;color:var(--ink-faint);font-weight:400">—</td><td style="text-align:right">—</td></tr><tr ><td>Mobile Modular Management - GA4 (web) click_tel</td><td>PHONE_CALL_LEAD</td><td style="text-align:right;font-weight:600">0</td><td style="text-align:right;color:var(--ink-faint);font-weight:400">—</td><td style="text-align:right">—</td></tr><tr style="background:#F0FDF4"><td>RCFX Automation - Contact Quality: Good<span class="tag" style="background:#D1FAE5;color:#065F46;margin-left:5px">REVENUE ✓</span></td><td>QUALIFIED_LEAD</td><td style="text-align:right;font-weight:600">0</td><td style="text-align:right;color:var(--ink-faint);font-weight:400">—</td><td style="text-align:right">—</td></tr><tr style="background:#F0FDF4"><td>General Inquiries<span class="tag" style="background:#D1FAE5;color:#065F46;margin-left:5px">REVENUE ✓</span></td><td>SUBMIT_LEAD_FORM</td><td style="text-align:right;font-weight:600">0</td><td style="text-align:right;color:var(--ink-faint);font-weight:400">—</td><td style="text-align:right">—</td></tr><tr ><td>Local actions - Other engagements</td><td>ENGAGEMENT</td><td style="text-align:right;font-weight:600">0</td><td style="text-align:right;color:var(--ink-faint);font-weight:400">—</td><td style="text-align:right">—</td></tr><tr style="background:#FFF1F1"><td>Mobile Modular Management - GA4 (web) email_subscription<span class="tag critical" style="margin-left:5px">VANITY</span></td><td>DEFAULT</td><td style="text-align:right;font-weight:600">0</td><td style="text-align:right;color:var(--ink-faint);font-weight:400">—</td><td style="text-align:right">—</td></tr><tr style="background:#F0FDF4"><td>Mobile Modular Management - GA4 (web) request_service<span class="tag" style="background:#D1FAE5;color:#065F46;margin-left:5px">REVENUE ✓</span></td><td>REQUEST_QUOTE</td><td style="text-align:right;font-weight:600">0</td><td style="text-align:right;color:var(--ink-faint);font-weight:400">—</td><td style="text-align:right">—</td></tr><tr style="background:#FFF1F1"><td>Local actions - Menu views<span class="tag critical" style="margin-left:5px">VANITY</span></td><td>PAGE_VIEW</td><td style="text-align:right;font-weight:600">0</td><td style="text-align:right;color:var(--ink-faint);font-weight:400">—</td><td style="text-align:right">—</td></tr><tr style="background:#FFF1F1"><td>Cheq Invalid Users<span class="tag critical" style="margin-left:5px">VANITY</span></td><td>DEFAULT</td><td style="text-align:right;font-weight:600">0</td><td style="text-align:right;color:var(--ink-faint);font-weight:400">—</td><td style="text-align:right">—</td></tr><tr style="background:#FFF1F1"><td>GTM - visualizer_3d_rfq<span class="tag critical" style="margin-left:5px">VANITY</span></td><td>DEFAULT</td><td style="text-align:right;font-weight:600">0</td><td style="text-align:right;color:var(--ink-faint);font-weight:400">—</td><td style="text-align:right">—</td></tr><tr ><td>Local actions - Directions</td><td>GET_DIRECTIONS</td><td style="text-align:right;font-weight:600">0</td><td style="text-align:right;color:var(--ink-faint);font-weight:400">—</td><td style="text-align:right">—</td></tr><tr ><td>Store visits</td><td>STORE_VISIT</td><td style="text-align:right;font-weight:600">0</td><td style="text-align:right;color:var(--ink-faint);font-weight:400">—</td><td style="text-align:right">—</td></tr><tr style="background:#FFF1F1"><td>Form Capture<span class="tag critical" style="margin-left:5px">VANITY</span></td><td>DEFAULT</td><td style="text-align:right;font-weight:600">0</td><td style="text-align:right;color:var(--ink-faint);font-weight:400">—</td><td style="text-align:right">—</td></tr><tr style="background:#FFF1F1"><td>Local actions - Website visits<span class="tag critical" style="margin-left:5px">VANITY</span></td><td>PAGE_VIEW</td><td style="text-align:right;font-weight:600">0</td><td style="text-align:right;color:var(--ink-faint);font-weight:400">—</td><td style="text-align:right">—</td></tr></tbody>
     </table>
   </div>
   <div class="callout" style="margin:12px 20px 16px">
@@ -14748,7 +14732,7 @@ Fix: add geo exclusions for states outside the branch footprint.
     <div class="sl-masthead-left">
       <div class="sl-brief-label">17-MONTH ACCOUNT ANALYSIS</div>
       <div class="sl-brief-date">Mobile Modular · 2024-12 — 2026-04</div>
-      <div class="sl-brief-meta">Same agency (WebFX), two accounts, opposite outcomes. Generated by Clavio.</div>
+      <div class="sl-brief-meta" style="display:flex;align-items:center;gap:6px">Same agency (WebFX), two accounts, opposite outcomes. Generated by <svg viewBox="0 0 650 320" width="48" height="24" xmlns="http://www.w3.org/2000/svg" aria-label="Clavio" style="display:inline-block;vertical-align:middle"><text x="0" y="230" font-family="'Inter','Montserrat',system-ui,sans-serif" font-size="220" font-weight="700" letter-spacing="-6" fill="#252A36">clavio</text><circle cx="570" cy="225" r="24" fill="#E49F4B"/></svg></div>
     </div>
     <div class="sl-masthead-right">
       <div class="sl-kpi-inline danger">
@@ -14775,7 +14759,7 @@ Fix: add geo exclusions for states outside the branch footprint.
     
 <div class="sl-verdict">
   <div class="sl-verdict-label">THE VERDICT</div>
-  <p class="sl-para">Over 17 months, Mobile Modular spent $1,606,860 through WebFX and watched its cost per conversion climb from $64.50 in December 2024 to $84.46 in April 2026 — a 30.9% deterioration. That number becomes meaningful only when you set it next to Portable Storage, a second McGrath account managed by the same agency over the same period: Portable Storage started at $46.10 CPA and ended at $45.13, a 2.1% improvement. Same agency. Same timeframe. One account got better; one got measurably worse. That is not a market condition or a seasonality story — that is an account management story. The structural problems documented below were present from the first month of data and were never corrected, and the cumulative cost of that inaction is $623,138 in identifiable, recoverable waste.</p><p class="sl-para">---</p>
+  <p class="sl-para">Over 17 months, McGrath RentCorp spent $1,606,860 on Google Ads for Mobile Modular, and the account got measurably worse as time went on. CPA started at $64.50 in December 2024 and ended at $84.46 in April 2026 — a 30.9% increase. The most damning context for that number is what happened next door: Portable Storage, managed by a different account manager at the exact same agency, started at $46.10 and finished at $45.13, essentially flat over the same 17 months. That comparison eliminates market conditions, seasonality, and Google itself as explanations. What it leaves is the account manager. WebFX as a vendor isn't the problem — Stacey's management of Mobile Modular is.</p><p class="sl-para">---</p>
 </div>
     
 <div class="sl-section">
@@ -14787,29 +14771,29 @@ Fix: add geo exclusions for states outside the branch footprint.
 <div class="sl-phase-item">
   <div class="sl-phase-dot" style="background:#D16847"></div>
   <div class="sl-phase-body">
-    <div class="sl-phase-label" style="color:#D16847">December 2024 – March 2025 — Early Efficiency</div>
-    <div class="sl-phase-content"><p class="sl-para">The account opened at a $64.50 CPA in December 2024 on $55,550 in spend, and over the next three months it actually improved — reaching its best Q1 performance in March 2025 at a $53.18 CPA on $111,897 in spend, with conversions climbing to 2,104 that month. On the surface, this looked like a well-managed ramp. What the data also shows, though, is that the three structural problems — brand cannibalization across six simultaneous campaigns, zero-conversion terms accumulating spend, and no mobile bid modifier on a device running a $71.56 CPA versus $55.20 on desktop — were all present from day one. The early efficiency wasn't the result of tight management; it was the ceiling before the cracks became visible.</p><p class="sl-para">---</p></div>
+    <div class="sl-phase-label" style="color:#D16847">December 2024 – March 2025 — The Deceptive Start</div>
+    <div class="sl-phase-content"><p class="sl-para">The account opened at $64.50 CPA in December 2024 on $55,550 in spend, then improved steadily through March 2025, reaching its first genuine low point of $53.18 CPA on $111,897 in spend — the best CPA the account would see for the next full year. Conversion volume was climbing too, from 861 in December to 2,104 in March, which would have looked like the account was finding its footing. What the data doesn't show in this window — but what the change history confirms — is that the three structural problems that would eventually cost over $623,000 in recoverable waste were already present and running: brand queries were being captured by multiple non-brand campaigns at three to five times the cost, zero-conversion terms were accumulating spend, and mobile traffic was being bid at the same rate as desktop despite converting at a significantly higher cost.</p><p class="sl-para">---</p></div>
   </div>
 </div>
 <div class="sl-phase-item">
   <div class="sl-phase-dot" style="background:#DC2626"></div>
   <div class="sl-phase-body">
-    <div class="sl-phase-label" style="color:#DC2626">April 2025 – June 2025 — The First Reversal</div>
-    <div class="sl-phase-content"><p class="sl-para">In April 2025, CPA jumped from $53.18 to $65.60 in a single month while spend held essentially flat at $111,534 — nearly identical to March's $111,897 — and conversions dropped from 2,104 to 1,700. Something changed in the auction or the account structure that month, but the change history shows no corresponding corrective action. CPA stayed elevated through May at $63.54 and June at $59.56, never returning to the March floor. The absence of a search term review means that terms like 'portafab,' 'modular data centers,' and 'job trailer rentals' — all of which would accumulate zero conversions over time — were already running unchecked, quietly eroding efficiency without anyone pulling them.</p><p class="sl-para">---</p></div>
+    <div class="sl-phase-label" style="color:#DC2626">April 2025 – June 2025 — The First Warning</div>
+    <div class="sl-phase-content"><p class="sl-para">In April 2025, CPA jumped from $53.18 to $65.60 in a single month, while spend held nearly flat at $111,534 and conversions dropped from 2,104 to 1,700. That is a meaningful deterioration — 19% fewer conversions for essentially the same budget — and it happened without any visible structural change in the account. Campaign count stayed around 50. The account recovered partially in June, settling at $59.56 CPA, but it never returned to the $53 range it had reached in March. That April-to-June window is the point where a proactive account manager would have audited search terms, reviewed the brand query overlap, and started asking why the same spend was producing fewer conversions. The data shows no evidence that happened.</p><p class="sl-para">---</p></div>
   </div>
 </div>
 <div class="sl-phase-item">
   <div class="sl-phase-dot" style="background:#D97706"></div>
   <div class="sl-phase-body">
-    <div class="sl-phase-label" style="color:#D97706">July 2025 – October 2025 — The Best the Account Ever Got</div>
-    <div class="sl-phase-content"><p class="sl-para">This is the one stretch where the account performed well by its own standards. Spend was pulled back from the $110,000-range to the low $80,000s, and CPA responded: $50.08 in July, $49.18 in August, $49.48 in September, and a 17-month best of $48.74 in October on $86,854 in spend. The efficiency here appears to be a function of reduced spend rather than structural improvement — the same underlying problems remained, but at lower volume their drag was proportionally smaller. Conversions held steady in the 1,660–1,782 range across all four months, which suggests the core demand was there. October 2025 represents what the account could look like if it were actually well-managed at scale.</p><p class="sl-para">---</p></div>
+    <div class="sl-phase-label" style="color:#D97706">July 2025 – October 2025 — False Recovery</div>
+    <div class="sl-phase-content"><p class="sl-para">Budget was pulled back materially starting in July 2025 — from roughly $110,000 per month to the low $80,000s — and CPA improved as a result, falling to $50.08 in July, $49.18 in August, $49.48 in September, and a 17-month best of $48.74 in October. This looks like performance improvement, but it isn't — it's spend reduction. When you pull budget, you tend to concentrate remaining spend on the most efficient campaigns, which produces better CPA optics without actually fixing anything. The campaign count held steady at 41 to 45, the structural failures remained in place, and the account was simply running smaller. October 2025 at $48.74 CPA is the number that would appear in any agency review as evidence of progress. It isn't.</p><p class="sl-para">---</p></div>
   </div>
 </div>
 <div class="sl-phase-item">
   <div class="sl-phase-dot" style="background:#6366F1"></div>
   <div class="sl-phase-body">
-    <div class="sl-phase-label" style="color:#6366F1">November 2025 – April 2026 — Structural Deterioration</div>
-    <div class="sl-phase-content"><p class="sl-para">Starting in November 2025, CPA began climbing again and never stopped. November came in at $57.79, December at $61.59, and then spend was pushed aggressively higher in early 2026 — $103,813 in January, $117,212 in February, $120,820 in March — while CPA rose to $66.82, $66.34, and then collapsed entirely in April 2026 to $84.46 on only $33,439 in spend, the worst CPA in the entire 17-month record. The pattern here is clear: as spend increased, efficiency worsened, because the structural problems that drive waste scale with spend. More budget flowing through an account with brand cannibalization, unreviewed search terms, and no device management does not produce more conversions at the same rate — it produces more waste at a higher cost.</p><p class="sl-para">---</p></div>
+    <div class="sl-phase-label" style="color:#6366F1">November 2025 – April 2026 — Unraveling</div>
+    <div class="sl-phase-content"><p class="sl-para">When spend climbed back toward and above the original $110,000 monthly level — reaching $117,212 in February 2026 and $120,820 in March 2026 — CPA went with it in the wrong direction: $66.82 in February and $66.34 in March. The account was now spending more than it ever had and producing worse efficiency than the account's own average. April 2026 is a partial month at $33,439 in spend, which makes the $84.46 CPA particularly alarming — that's not a full-month average being dragged down by weekend waste, it's a truncated month still producing the worst CPA in the entire 17-month dataset. The trajectory from November 2025 through April 2026 is not a plateau; it's a decline with momentum.</p><p class="sl-para">---</p></div>
   </div>
 </div></div>
 </div>
@@ -14819,7 +14803,7 @@ Fix: add geo exclusions for states outside the branch footprint.
     <span class="sl-section-icon" style="background:#DC262620;color:#DC2626">✗</span>
     <span class="sl-section-title">THE THREE THINGS THAT WERE NEVER FIXED</span>
   </div>
-  <div class="sl-section-body"><p class="sl-para">When you open this account and look at 17 months of change history, three problems are present on day one and untouched on the last day of data. The first is brand cannibalization: the query "mobile modular" is being captured by six campaigns simultaneously, and while the dedicated brand campaign converts at roughly $17 per conversion, the non-brand campaigns are paying $40 to $83 for the same query — the estimated total cost of that overlap over 17 months is $95,560. The second is zero-conversion search term accumulation: terms like 'portafab' ($690 spent, zero conversions), 'modular data centers' ($592 spent, zero conversions), and 'classroom trailer' ($641 spent, zero conversions) ran for months with no evidence that anyone reviewed search terms on a regular cadence, contributing to an estimated $456,076 in wasted spend over the period. The third is a mobile bid modifier that was never set: mobile conversions cost $71.56 each against a desktop CPA of $55.20 — a $16.36 gap per conversion — and with $294,295 in mobile spend over 17 months and no adjustment ever made, that gap compounded into $71,502 in recoverable inefficiency. Combined, these three failures account for $623,138 of the $1,606,860 total spend — nearly 39 cents of every dollar spent.</p><p class="sl-para">---</p></div>
+  <div class="sl-section-body"><p class="sl-para">When you open this account and look at the change history, three problems appear in month one and are still there in month seventeen. The first is brand cannibalization: six separate campaigns were simultaneously capturing searches for "mobile modular," with the brand campaign converting those queries at roughly $17 CPA while non-brand campaigns captured the same searches at $40 to $83 CPA — the total estimated cost of that overlap over 17 months is $95,560. The second is zero-conversion search terms that were never removed: terms like 'portafab' ($690 spent, zero conversions), 'modular data centers' ($592 spent, zero conversions), and 'classroom trailer' ($641 spent, zero conversions) ran for months without a negative keyword being added, contributing to an estimated $456,076 in wasted spend across the full period. The third is a mobile bid modifier that was never set: desktop conversions cost $55.20 each, mobile conversions cost $71.56 each, a $16.36 gap per conversion across $294,295 in mobile spend, with no adjustment ever made to account for that difference. Together, these three failures represent an estimated $623,138 in recoverable waste — money that was spent with no corrective action taken at any point in 17 months.</p><p class="sl-para">---</p></div>
 </div>
     
 <div class="sl-section">
@@ -14827,7 +14811,7 @@ Fix: add geo exclusions for states outside the branch footprint.
     <span class="sl-section-icon" style="background:#05966920;color:#059669">⇄</span>
     <span class="sl-section-title">THE CROSS-CHANNEL OPPORTUNITY</span>
   </div>
-  <div class="sl-section-body"><p class="sl-para">The cross-channel data in this account is incomplete — the specific paid keywords flagged for organic overlap are not populated in the current data export — so a precise redundancy analysis cannot be completed yet. What the GSC data does show is meaningful organic momentum in the last 28 days: 'modular office for rent' gained 12.5 positions and now sits at position 5.4, and 'mobil office for sale'</p></div>
+  <div class="sl-section-body"><p class="sl-para">The cross-channel data in this account is incomplete — the paid versus organic keyword overlap table is missing the actual keyword strings — so no specific conclusion can be drawn about which paid terms have redundant organic coverage without pulling that data directly. What the GSC data does show is that Mobile Modular has gained meaningful organic ground in the last 28 days on terms like 'modular office for rent' (now ranking position 5.4, up 12.5 positions) and 'mobil office for sale' (now position 4.7, up 8.0 positions), which raises a legitimate question about</p></div>
 </div>
     
     
@@ -14950,7 +14934,7 @@ Fix: add geo exclusions for states outside the branch footprint.
 </main>
 
 <footer class="page-footer">
-  Generated by <strong>Clavio Intelligence Platform</strong> · theprojectseo.com ·
+  Generated by <svg viewBox="0 0 650 320" width="48" height="22" xmlns="http://www.w3.org/2000/svg" aria-label="Clavio" style="display:inline-block;vertical-align:middle;margin:0 2px"><text x="0" y="230" font-family="'Inter','Montserrat',system-ui,sans-serif" font-size="220" font-weight="700" letter-spacing="-6" fill="#252A36">clavio</text><circle cx="570" cy="225" r="24" fill="#E49F4B"/></svg> <strong>Intelligence Platform</strong> · theprojectseo.com ·
   Data: Google Ads API via BigQuery (translate-453706) ·
   Client: Mobile Modular (mobilemodular.com) ·
   Generated April 10, 2026
